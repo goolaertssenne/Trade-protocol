@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00111A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Trade protocol</title>
+<style>
+:root{color-scheme:dark;--bg:#00111A;--card:#25333a;--line:#2b343f;--tx:#e8ecf0;--mut:#8e9aa7}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.tag{padding:3px 10px;border-radius:6px;font-size:13px;font-weight:600;color:#fff}
+.cnt{color:var(--mut);font-size:13px;flex:1}
+.bar{height:3px;background:var(--line);border-radius:2px;margin-bottom:22px;overflow:hidden}
+.bar i{display:block;height:100%;background:#4fa37f;transition:width .25s}
+h1{font-size:22px;line-height:1.25;margin:0 0 8px;font-weight:650}
+.d{color:var(--mut);margin:0 0 14px;white-space:pre-line}
+.info{margin:0 0 16px;padding:10px 14px 10px 30px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:15px}
+.info li{margin:3px 0}
+.call{margin:0 0 16px;padding:11px 14px;background:#2a2314;border:1px solid #72552a;border-left:5px solid #d9a441;border-radius:10px;font-size:15px;font-weight:600}
+.figs{display:flex;flex-direction:column;gap:10px;margin:0 0 16px}
+.figs img{display:block;max-width:100%;max-height:340px;margin:0 auto;border-radius:8px;cursor:zoom-in}
+button{font:inherit;color:var(--tx);cursor:pointer}
+.opt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c,#344d70);border-radius:10px;padding:14px 16px;margin-bottom:10px;min-height:52px}
+.opt:active{background:#232c36}
+.opt small{display:block;color:var(--mut);margin-top:2px;font-size:14px}
+.opt:disabled{opacity:.4}
+.opt.bad{--c:#8a3030}.opt.good{--c:#246344}
+.th{width:64px;height:64px;object-fit:cover;border-radius:6px;flex:none}
+.ghost{background:none;border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-size:14px}
+.ghost:disabled{opacity:.3}
+.primary{display:block;width:100%;background:#003D5C;border:0;border-radius:10px;padding:14px;font-weight:600;margin-top:6px}
+.chk{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px 14px;margin-bottom:10px}
+.chk input{width:22px;height:22px;margin:1px 0 0;accent-color:#4fa37f;flex:none}
+label.f{display:block;color:var(--mut);font-size:14px;margin:0 0 12px}
+input[type=text],input[type=number],select,textarea{width:100%;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:11px 12px;margin-top:4px}
+textarea{min-height:70px;resize:vertical}
+.note{margin-top:18px}
+.rr{padding:12px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line);margin:4px 0 16px}
+.res{padding:14px 16px;border-radius:10px;font-weight:650;margin-bottom:14px;color:#fff}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;white-space:pre-wrap;word-break:break-word;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;margin:0 0 12px}
+.lnk{background:none;border:0;color:var(--mut);text-decoration:underline;font-size:14px;margin-top:18px;padding:0}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const PH={start:["Start","#245c46"],weekly:["Weekly","#244d70"],daily:["Daily","#72552a"],setup:["4H setup","#344d70"],entry:["Entry en risico","#246344"]};
+// Afbeeldingen: zet bestanden in de map img/ met de naam uit "img" (png, jpg, jpeg of webp). Ontbrekende afbeeldingen worden gewoon niet getoond.
+const ZONES={Continuation:["100 Fib","Liquidity zones","Shoulder 1","HH / LL"],Reversal:["1st Structure","100 Fib","Liquidity zones","Shoulder 1","HH / LL"]};
+const OUT=[{l:"Outer MS",img:"w-X-outer-ms"},{l:"Outer pattern",img:"w-X-outer-pattern"}];
+const outer=k=>OUT.map(o=>({l:o.l,img:o.img.replace("X",k)}));
+const SUB={
+ "1st Structure":[{l:"Outer MS",s:"1st structure volgens de marktstructuur van een patroon. Bij een reversal is dit de andere kant van Shoulder 1.",img:"w-1st-outer-ms"},{l:"Outer pattern",s:"1st structure van een patroon in een grotere leg volgens marktstructuur.",img:"w-1st-outer-pattern"}],
+ "100 Fib":{Continuation:outer("100fib"),Reversal:[{l:"Reversal",img:"w-100fib-reversal"}]},
+ "Liquidity zones":[{l:"Na push in patroon",img:"w-liq-na-push"},{l:"Reclaim van push / shoulder",img:"w-liq-reclaim"},{l:"Structure van fakeout in weekly patroon",s:"2de graad outer",img:"w-liq-fakeout"}],
+ "Shoulder 1":outer("shoulder1"),
+ "HH / LL":[{l:"Fase 4 in fase 2",img:"w-hhll"}]
+};
+const DR={Overextension:{s:"Prijs komt direct aan de zone.",img:"d-overextension"},Reclaim:{s:"Daily sluit terug onder/boven de zone, de retest ervan wordt getrade.",img:"d-reclaim"}};
+const VAR={
+ som:{l:"Duidelijke SoM",img:"h-cont-som",items:["Duidelijke SoM"]},
+ reclaim:{l:"Verderzetting na reclaim",s:"3de been hoeft niet clean of momentum-duidelijk te zijn.",img:"h-cont-reclaim",items:["Verderzetting na reclaim"]},
+ eng3:{l:"Engulfing van been 3",s:"Been 2 mag geen IC zijn.",img:"h-cont-eng3",items:["Engulfing van been 3","Been 2 is geen IC"]},
+ engcont:{l:"Engulfing → verderzetting door been 3",s:"Been 3 hoeft na de engulfing niet meer super impulsief te zijn.",img:"h-cont-engcont",items:["Engulfing, daarna verderzetting door been 3"]}
+};
+const H4={
+ cont:{l:"Continuation: BM / BW",s:"Geen 4H structure tegen",items:["Geen 4H structure tegen"],img:[]},
+ rev:{l:"Reversal: (Inv) H&S",s:"Valid vanaf een close verder of gelijk aan Shoulder L of H",items:["Close verder of gelijk aan Shoulder L / H","Duidelijke SoM (correctie → impuls)","Momentum evenredig aan de andere leg van de head"],img:["h-rev-valid","h-rev-som"]},
+ eng:{l:"4H engulfing = 2H pattern",s:"Na een 4H engulfing",any:true,items:["Duidelijke engulfing","Engulft minstens de helft van de vorige tweede candle"],img:["h-2h-duidelijk","h-2h-helft"]}
+};
+const subsOf=z=>{const s=SUB[z];return Array.isArray(s)?s:s[D.type]};
+function hc(){const k=H4[D.h4];if(D.h4==="cont"){const v=VAR[D.v];return{items:[...k.items,...v.items],any:false,imgs:[...k.img,v.img],info:[v.s].filter(Boolean)}}return{items:k.items,any:!!k.any,imgs:k.img,info:[k.s+(k.any?". Minstens één voorwaarde moet kloppen.":".")]}}
+const ST={
+ start:{ph:"start",t:"Nieuwe trade",d:"Vul in wat je wilt analyseren en start de marktanalyse.",fields:[["pair","Pair of instrument","text"],["dir","Richting","select",["Long","Short"]]],go:"w_type"},
+ w_type:{ph:"weekly",t:"Weekly: type patroon",d:"Identificeer op de Weekly het patroon en de zone.",info:()=>["Continuation = verderzetting van de trend","Reversal = trendverandering","Patronen volgen de marktstructuur of het momentum"],key:"type",opts:()=>["Continuation","Reversal"].map(l=>({l,go:"w_zone"}))},
+ w_zone:{ph:"weekly",t:"Welke Weekly zone?",d:()=>"Valide zones voor een "+D.type+".",info:()=>D.type==="Continuation"?["Invalide zone bij een continuation: 1st structure"]:[],
+  opts:()=>ZONES[D.type].map(l=>{const ss=subsOf(l),one=ss.length===1;return{l,s:one&&ss[0].l!==D.type?ss[0].l:undefined,img:one?ss[0].img:undefined,go:one?"w_walls":"w_sub",set:()=>{D.zone=l;D.sub=one?ss[0].l:null;D.zimg=one?ss[0].img:null},a:one&&ss[0].l!==D.type?`${l} (${ss[0].l})`:l}})},
+ w_sub:{ph:"weekly",t:()=>"Welk soort "+D.zone+"?",d:"Kies de variant die je ziet.",opts:()=>subsOf(D.zone).map(o=>({l:o.l,s:o.s,img:o.img,go:"w_walls",set:()=>{D.sub=o.l;D.zimg=o.img},a:`${D.zone}: ${o.l}`}))},
+ w_walls:{ph:"weekly",t:"Weekly zone met 4 muren erdoor?",d:()=>D.zone+(D.sub&&D.sub!==D.type?": "+D.sub:""),info:()=>["Zones met 4 muren erdoor worden invalide."],imgs:()=>D.zimg?[D.zimg]:[],opts:()=>[{l:"Ja",s:"Setup invalid",end:"invalid",c:"bad"},{l:"Nee",go:"w_trend",c:"good"}]},
+ w_trend:{ph:"weekly",t:"Waar volgt het patroon op?",d:"Het patroon volgt de marktstructuur of het momentum.",opts:()=>[{l:"Marktstructuur",go:"d_react"},{l:"Momentum",go:"d_react"}]},
+ d_react:{ph:"daily",t:"Daily: reactie op de Weekly zone",d:"Welk type reactie zie je?",opts:()=>Object.keys(DR).map(k=>({l:k,s:DR[k].s,img:DR[k].img,go:"d_marge",set:()=>{D.react=k;D.dimg=DR[k].img}}))},
+ d_marge:{ph:"daily",t:"Daily: is er marge?",d:"Altijd marge nodig! Controleer of er een daily structure tegen is.",info:()=>[DR[D.react].s,...(D.react==="Reclaim"?["De reclaim candle zelf kan nooit structure tegen zijn."]:[]),"Geen daily structure tegen.","Uitzondering: daily heeft structure tegen al geraakt en er komt een nieuwe entry in de volgende candle(s)."],imgs:()=>[D.dimg],
+  opts:()=>[{l:"Geen daily structure tegen",go:"h_type",c:"good"},{l:"Structure tegen al geraakt, nieuwe entry in de volgende candle(s)",s:"Uitzondering, marge OK",go:"h_type",c:"good"},{l:"Daily structure tegen",s:"Geen entry, wachten op nieuwe mogelijkheid",end:"noentry",c:"bad"}]},
+ h_type:{ph:"setup",t:"Welk type 4H setup?",d:"4H entry setup.",opts:()=>Object.keys(H4).map(k=>({l:H4[k].l,s:H4[k].s,go:k==="cont"?"h_var":"h_check",set:()=>{D.h4=k;D.v=null}}))},
+ h_var:{ph:"setup",t:"Welke continuation entry?",d:"Continuation: BM / BW.",call:"Elke continuation mag maximaal 3 up- of downcandles zijn.",opts:()=>Object.keys(VAR).map(k=>({l:VAR[k].l,s:VAR[k].s,img:VAR[k].img,go:"h_check",set:()=>D.v=k}))},
+ h_check:{ph:"setup",t:"Setup valide?",d:()=>H4[D.h4].l,info:()=>hc().info,imgs:()=>hc().imgs,check:hc,ok:"entry",fail:"noentry"},
+ entry:{ph:"entry",t:"Entry protocol",d:"Doorloop de volgorde voor je instapt.",check:()=>({items:["Eerste 2H structure (2H pattern / continuations)","Eerste 4H structure","Afronden"]}),go:"sl"},
+ sl:{ph:"entry",t:"Stop-loss",d:"Waar zit de body ten opzichte van de zone?",opts:()=>[{l:"Body door zone",s:"SL op body + pips",go:"tp"},{l:"Geen body door zone",s:"SL op wick + pips",go:"tp"}]},
+ tp:{ph:"entry",t:"Take-profit en minimum 2RR",d:"TP op de eerste Weekly zone / structure of op Daily structure. Vul de niveaus in voor een automatische RR.",call:"Is de RR hoger dan 3? Dan partials nemen.",fields:[["tpb","TP gebaseerd op","select",["Eerste Weekly zone / structure","Daily structure"]],["e","Entry","number"],["s","Stop-loss","number"],["p","Take-profit","number"]],rr:true,opts:()=>[{l:"Minimum 2RR gehaald",go:"active",c:"good"},{l:"Minder dan 2RR",s:"Geen entry",end:"noentry",c:"bad"}]},
+ active:{ph:"entry",t:"Trade actief: break-even management",d:()=>D.h4==="eng"?"2H pattern: zelfde lengte als de engulfing.\nIndien zeer groot: BE op -27 Fib.":"Continuation / Reversal: BE op -27 Fib of structure tegen (4H / Daily).",go:"done",btn:"Naar trade management",ans:()=>D.h4==="eng"?"BE-regel 2H pattern: zelfde lengte als engulfing, of -27 Fib indien zeer groot":"BE-regel: -27 Fib of structure tegen (4H / Daily)"}
+};
+const END={invalid:["Setup invalid","#8a3030"],noentry:["Geen entry, wachten op nieuwe mogelijkheid","#8a3030"],active:["Trade actief, door naar trade management","#245c46"]};
+let D,log,hist,cur,ck,result;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const val=x=>typeof x==="function"?x():x;
+const EXT=["png","jpg","jpeg","webp"];
+function loadImg(k,ok,no,i=0){if(i>=EXT.length)return no();const u=`img/${k}.${EXT[i]}`,m=new Image();m.onload=()=>ok(u);m.onerror=()=>loadImg(k,ok,no,i+1);m.src=u}
+function hydrate(){document.querySelectorAll("img[data-k]").forEach(im=>loadImg(im.dataset.k,u=>{im.src=u;im.hidden=false},()=>im.remove()))}
+function zoom(u){const z=document.createElement("div");z.style.cssText="position:fixed;inset:0;background:#000e;display:flex;align-items:center;justify-content:center;padding:12px;z-index:9;overflow:auto";z.innerHTML=`<img src="${u}" style="max-width:100%;max-height:100%">`;z.onclick=()=>z.remove();document.body.append(z)}
+function reset(){D={dir:"Long"};log=[];hist=[];result=null;show("start")}
+function snap(){hist.push({id:cur,D:{...D},n:log.length})}
+function back(){const h=hist.pop();if(!h)return;D=h.D;log.length=h.n;result=null;show(h.id)}
+function note(){const n=$("#note");return n?n.value.trim():""}
+function push(s,a){log.push({ph:s.ph,t:val(s.t),a,n:note()})}
+function rrCalc(){const e=+D.e,s=+D.s,p=+D.p;if(!D.e||!D.s||!D.p)return null;const r=Math.abs(e-s);if(!r)return null;return{rr:Math.abs(p-e)/r,ok:D.dir==="Long"?(s<e&&e<p):(s>e&&e>p)}}
+function rrText(){const x=rrCalc();if(!x)return"RR: vul entry, stop-loss en take-profit in (optioneel).";return"RR "+x.rr.toFixed(2)+(x.rr>3?" · hoger dan 3: partials nemen":"")+(x.ok?"":" · controleer de niveaus voor een "+D.dir)}
+function show(id){
+ cur=id;if(id==="done")return done();
+ const s=ST[id],p=PH[s.ph];
+ let h=`<div class="top"><span class="tag" style="background:${p[1]}">${p[0]}</span><span class="cnt">Stap ${log.length+1}</span><button class="ghost" onclick="back()" ${hist.length?"":"disabled"}>Terug</button></div><div class="bar"><i style="width:${Math.min(96,log.length/16*100)}%"></i></div><h1>${esc(val(s.t))}</h1><p class="d">${esc(val(s.d))}</p>`;
+ if(s.call)h+=`<div class="call">${esc(val(s.call))}</div>`;
+ if(s.info){const l=s.info();if(l.length)h+=`<ul class="info">${l.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`}
+ if(s.imgs){const l=s.imgs().filter(Boolean);if(l.length)h+=`<div class="figs">${l.map(k=>`<img data-k="${k}" hidden onclick="zoom(this.src)">`).join("")}</div>`}
+ if(s.fields){s.fields.forEach(f=>{const k=f[0];h+=`<label class="f">${f[1]}`+(f[2]==="select"?`<select data-k="${k}">${f[3].map(o=>`<option>${o}</option>`).join("")}</select>`:`<input data-k="${k}" type="${f[2]}" ${f[2]==="number"?'step="any" inputmode="decimal"':""} autocomplete="off">`)+`</label>`});if(s.rr)h+=`<div class="rr" id="rr">${esc(rrText())}</div>`}
+ if(s.check){const c=s.check();ck=c.items.map(()=>false);h+=c.items.map((x,i)=>`<label class="chk"><input type="checkbox" data-i="${i}"><span>${esc(x)}</span></label>`).join("")}
+ if(s.opts)h+=s.opts().map((o,i)=>`<button class="opt ${o.c||""}" onclick="pick(${i})">${o.img?`<img class="th" data-k="${o.img}" hidden>`:""}<span>${esc(o.l)}${o.s?`<small>${esc(o.s)}</small>`:""}</span></button>`).join("");
+ if(s.check&&s.ok)h+=`<button class="opt good" id="okb" onclick="chk(true)" disabled>Setup valide</button><button class="opt bad" onclick="chk(false)">Setup niet valide: geen entry</button>`;
+ else if(s.check||s.go)h+=`<button class="primary" onclick="next()">${s.btn||"Verder"}</button>`;
+ if(id==="start")h+=`<button class="lnk" onclick="listImgs()">Bestandsnamen voor afbeeldingen</button>`;
+ else h+=`<label class="f note">Notitie: wat zie of denk je? (optioneel)<textarea id="note"></textarea></label>`;
+ $("#app").innerHTML=h;scrollTo(0,0);hydrate();
+ document.querySelectorAll("[data-k]:not(img)").forEach(el=>{const k=el.dataset.k;if(D[k]!=null)el.value=D[k];else if(el.tagName==="SELECT")D[k]=el.value;el.oninput=()=>{D[k]=el.value;const r=$("#rr");if(r)r.textContent=rrText()}});
+ document.querySelectorAll("[data-i]").forEach(el=>el.onchange=()=>{ck[+el.dataset.i]=el.checked;const b=$("#okb");if(b){const c=s.check();b.disabled=!(c.any?ck.some(Boolean):ck.every(Boolean))}});
+}
+function pick(i){const s=ST[cur],o=s.opts()[i];snap();if(s.key)D[s.key]=o.l;if(o.set)o.set();
+ let a=o.a||o.l;if(s.rr){const x=rrCalc();a+=x?` (RR ${x.rr.toFixed(2)}; entry ${D.e}, SL ${D.s}, TP ${D.p}; TP op ${D.tpb})${x.rr>3?" RR > 3: partials nemen":""}`:` (TP op ${D.tpb})`}
+ else if(o.s&&!o.a)a+=` (${o.s})`;
+ push(s,a);if(o.end){result=o.end;cur="done";done()}else show(o.go)}
+const mark=(c,i)=>c.items.map((x,j)=>(ck[j]?"✓ ":"✗ ")+x).join("\n");
+function chk(ok){const s=ST[cur],c=s.check();snap();push(s,mark(c)+"\n= "+(ok?"valide":"niet valide"));if(ok)show(s.ok);else{result=s.fail;cur="done";done()}}
+function next(){const s=ST[cur];
+ if(cur==="start"){if(!(D.pair||"").trim()){$("[data-k=pair]").focus();return}D.pair=D.pair.trim().toUpperCase();snap();show(s.go);return}
+ if(s.check){snap();push(s,mark(s.check()));show(s.go);return}
+ snap();push(s,s.ans?s.ans():"Doorlopen");if(s.go==="done"){result="active";cur="done";done()}else show(s.go)}
+function summary(){
+ let o=`TRADE PROTOCOL: ${D.pair||"?"} ${D.dir}\n${new Date().toLocaleString("nl-BE",{dateStyle:"short",timeStyle:"short"})}\nRESULTAAT: ${END[result][0]}\n`;
+ log.forEach((e,i)=>{o+=`\n${i+1}. [${PH[e.ph][0]}] ${e.t}\n   ${e.a.replace(/\n/g,"\n   ")}`;if(e.n)o+=`\n   Notitie: ${e.n.replace(/\n/g,"\n   ")}`});
+ return o}
+function done(){
+ const r=END[result];
+ $("#app").innerHTML=`<div class="top"><span class="tag" style="background:${r[1]}">Klaar</span><span class="cnt">${log.length} stappen</span><button class="ghost" onclick="back()">Terug</button></div><div class="res" style="background:${r[1]}">${esc(r[0])}</div><pre id="out"></pre><button class="primary" onclick="copy()" id="cp">Kopieer voor trade log</button><button class="opt" style="margin-top:10px;justify-content:center" onclick="reset()">Nieuwe trade</button>`;
+ $("#out").textContent=summary();scrollTo(0,0)}
+function copy(){const t=$("#out").textContent,b=$("#cp"),ok=()=>{b.textContent="Gekopieerd";setTimeout(()=>b.textContent="Kopieer voor trade log",1800)};
+ if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,fb);else fb();
+ function fb(){const r=document.createRange();r.selectNodeContents($("#out"));const s=getSelection();s.removeAllRanges();s.addRange(r);try{document.execCommand("copy");ok()}catch(e){}}}
+function listImgs(){const k=new Set(),w=o=>{if(o&&typeof o==="object")for(const[a,v]of Object.entries(o)){if(a==="img")[].concat(v).forEach(x=>k.add(x));else w(v)}};[SUB,DR,VAR,H4].forEach(w);
+ $("#app").innerHTML=`<div class="top"><span class="tag" style="background:#245c46">Afbeeldingen</span><span class="cnt"></span><button class="ghost" onclick="reset()">Terug</button></div><p class="d">Zet je afbeeldingen in de map img/ naast index.html, met deze namen (png, jpg, jpeg of webp).</p>`+[...k].map(x=>`<div class="chk"><span style="flex:1">img/${x}.png</span><span id="s-${x}" style="color:var(--mut)">ontbreekt</span></div>`).join("");
+ k.forEach(x=>loadImg(x,()=>{const e=document.getElementById("s-"+x);e.textContent="gevonden";e.style.color="#4fa37f"},()=>{}))}
+reset();
+</script>
+</body>
+</html>
